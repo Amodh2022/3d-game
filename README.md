@@ -1,14 +1,51 @@
 # 3D games
 
-Two browser games built with three.js. No build step, no asset files: models, animation, music and effects are all made in code.
+Three browser games built with three.js. No build step. Animation, music and effects are made in code. Longback and Blackwick have no asset files at all; Iron Circuit ships its fighters as models and textures.
 
+- **[Iron Circuit](#iron-circuit)** (`/circuit/`): 3D fighting with a button for each limb.
 - **[Longback](#longback)** (`/`): surf up a mile-long sky dragon.
 - **[Blackwick](#blackwick)** (`/blackwick/`): 3D shadow fighting.
 
 ```sh
-npm start        # http://localhost:5173 and http://localhost:5173/blackwick/
+npm start        # http://localhost:5173, plus /circuit/ and /blackwick/
 npm test
 ```
+
+## Iron Circuit
+
+A 3D arena fighter: eight original fighters, three arenas, best of three rounds. Arcade is seven fights in a row. Versus puts two people on one keyboard. Practice shows live frame data for every move.
+
+| | One player | Two players: left | Two players: right | Gamepad |
+|---|---|---|---|---|
+| Move | W A S D or arrows | W A S D | Arrows | Stick or D-pad |
+| Left punch, right punch | U, I | T, Y | I, O | X, Y |
+| Left kick, right kick | J, K | G, H | K, L | A, B |
+| Throw | L | B | M | LB |
+| Ignite | O | R | U | RB |
+| Comeback (below a quarter health) | P | F | J | LT or RT |
+
+- **Moving**: tap towards or away twice to dash. Tap up or down to sidestep. Hold up to jump, hold down to crouch.
+- **Guarding**: hold away. Hold down and away against low attacks.
+- **Combos**: buttons chain into strings, and a direction changes the move. Down-forward + right punch launches. Keep hitting while they are in the air, or drive them into the wall.
+- **Throws**: a grabbed player can escape by pressing the punch shown on screen.
+- **Ignite**: once a round, for ten seconds. Hits hurt through a guard and win back grey health. Press it again to spend it on one big hit.
+
+Phones get a stick and buttons. Add `?q=0` to `?q=3` to the address to fix the graphics quality; otherwise the game lowers it by itself when frames run slow.
+
+| File | What it does |
+|---|---|
+| `circuit/kits.js` | Every fighter's moves, throws and frame data. Tune or add moves here |
+| `circuit/sim.js` | 60 Hz fight simulation: hits, guard, juggles, walls, throws. No rendering |
+| `circuit/ai.js`, `input.js` | Computer opponents; keyboard, touch and gamepads |
+| `circuit/poses.js`, `anim.js`, `pose.js`, `rig.js` | Poses, how they blend, and the skeleton solver |
+| `circuit/body.js`, `stages.js`, `fx.js`, `post.js` | Fighter materials, arenas, impacts, bloom and focus |
+| `circuit/audio.js` | Synthesised music and effects |
+| `circuit/main.js` | Screens, rounds, camera, HUD |
+| `circuit/tools/` | `bake.py` builds the fighters in `cast/` from `cast.json`, `portraits.mjs` renders their pictures |
+
+`node tests/circuit.smoke.mjs shots/ [stages|flow|ends|moves|input|phone]` checks it in a real browser and takes screenshots (needs Playwright).
+
+**Credits.** The fighters are built from [MakeHuman](http://www.makehumancommunity.org) data, released under CC0 by Data Collection AB, Joel Palmius and Jonas Hauquier, through the npm package `ara3d-data` 1.4.0. Some clothes and hair come from CC0 community packs by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront and wdg. The typeface is Barlow Condensed, under the SIL Open Font License (`circuit/font/OFL.txt`).
 
 ## Blackwick
 
