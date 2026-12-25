@@ -1,11 +1,11 @@
 // A fighter you can see: skinned parts, their materials, and the uniforms fights play with (sweat, flash, aura).
 import * as THREE from './three.js';
-import { loadGLB, texture } from './glb.js';
+import { loadModel, texture } from './model.js';
 import { Rig } from './rig.js';
 
 export const LOOK = { rimA: { value: new THREE.Color(1, .6, .3) }, rimB: { value: new THREE.Color(.3, .5, 1) }, rimDir: { value: new THREE.Vector3(1, .4, -1).normalize() } };
 const models = new Map();
-export const loadFighter = id => { if (!models.has(id)) models.set(id, loadGLB(`cast/${id}.glb`).catch(e => { models.delete(id); throw e; })); return models.get(id); };
+export const loadFighter = id => { if (!models.has(id)) models.set(id, loadModel(`cast/${id}.json`).catch(e => { models.delete(id); throw e; })); return models.get(id); };
 
 function material(m, u, tint) {
   const hair = m.kind === 'hair' || m.kind === 'lash', M = new THREE.MeshStandardMaterial({ roughness: m.rough, metalness: m.metal || 0, side: m.two ? THREE.DoubleSide : THREE.FrontSide, vertexColors: !!(m.color || m.kind === 'skin'), envMapIntensity: m.kind === 'eye' ? 1.6 : .8 });

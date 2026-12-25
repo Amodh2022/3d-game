@@ -3,7 +3,7 @@ import { Sim, Fighter, IDLE, HP } from './sim.js';
 import { KITS, ROSTER } from './kits.js';
 import { Brain } from './ai.js';
 import { loadFighter, Body } from './body.js';
-import { texturesReady } from './glb.js';
+import { texturesReady } from './model.js';
 import { Animator } from './anim.js';
 import { World, STAGES } from './stages.js';
 import { Post } from './post.js';

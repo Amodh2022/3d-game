@@ -1,7 +1,7 @@
 """Builds the fighters: python3 bake.py <ara3d-data/assets folder> <out folder> [name ...]
 
 Reads the CC0 MakeHuman data in the npm package ara3d-data, mixes each body in cast.json, dresses it,
-closes the fists, cuts the 163-bone rig down to the game's bones and writes one .glb plus textures each.
+closes the fists, cuts the 163-bone rig down to the game's bones and writes one .json model plus textures each.
 """
 import gzip, json, struct, sys, os
 import numpy as np
@@ -145,26 +145,18 @@ def garment(c, g, v, N, morphs):
     hide = used & ~edge if g.get('hide', 1) else np.zeros(len(v), bool)
     return p, faces, fuv, {k: d for k, d in morphs.items()}, hide, edge
 
-def glb(path, parts, joints, extra):
-    bin_, views, acc = bytearray(), [], []
-    def put(a, ct, ty, target, norm=False, mm=False):
-        while len(bin_) % 4: bin_.append(0)
-        views.append({'buffer': 0, 'byteOffset': len(bin_), 'byteLength': a.nbytes, 'target': target}); bin_.extend(a.tobytes()); d = {'bufferView': len(views) - 1, 'componentType': ct, 'count': len(a), 'type': ty}
-        if norm: d['normalized'] = True
-        if mm: d['min'], d['max'] = a.min(0).tolist(), a.max(0).tolist()
-        acc.append(d); return len(acc) - 1
-    meshes, nodes = [], []
+def model(path, parts, joints, extra):
+    """Plain JSON, read by model.js. Each column is a list of whole numbers, every one the step from the row above.
+    Positions, uvs and face shapes are in 1/20000ths (of a metre, or of the texture)."""
+    def col(a, scale=1): a = np.asarray(a, float); return np.diff(np.round(a.reshape(len(a), -1) * scale).astype(int), axis=0, prepend=0).reshape(-1).tolist()
+    out = []
     for p in parts:
-        nb = np.concatenate([np.round(p.nrm * 127).astype('i1'), np.zeros((len(p.nrm), 1), 'i1')], 1)
-        at = {'POSITION': put(p.pos, 5126, 'VEC3', 34962, mm=True), 'NORMAL': put(nb, 5120, 'VEC4', 34962, True), 'TEXCOORD_0': put(p.uv, 5126, 'VEC2', 34962), 'JOINTS_0': put(p.j, 5121, 'VEC4', 34962), 'WEIGHTS_0': put(p.w, 5121, 'VEC4', 34962, True)}
-        if p.col is not None: at['COLOR_0'] = put(p.col.astype('u1'), 5121, 'VEC4', 34962, True)
-        pr = {'attributes': at, 'indices': put(p.tri.reshape(-1), 5123 if p.tri.dtype == 'u2' else 5125, 'SCALAR', 34963)}; names = []
-        for k, m in p.morphs.items():
-            if np.abs(m).max() > 1e-4: pr.setdefault('targets', []).append({'POSITION': put(m, 5126, 'VEC3', 34962, mm=True)}); names.append(k)
-        meshes.append({'name': p.name, 'primitives': [pr], 'extras': {'targetNames': names, 'material': p.mat}}); nodes.append({'name': p.name, 'mesh': len(meshes) - 1})
-    j = {'asset': {'version': '2.0', 'generator': 'Iron Circuit bake.py', 'copyright': 'CC0, from MakeHuman data'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes, 'accessors': acc, 'bufferViews': views, 'buffers': [{'byteLength': len(bin_)}], 'extras': {'bones': GAME, 'joints': joints, **extra}}
-    js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); bin_ += b'\0' * (-len(bin_) % 4)
-    open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(bin_)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(bin_), b'BIN\0') + bytes(bin_))
+        d = {'name': p.name, 'material': p.mat, 'position': col(p.pos, 20000), 'normal': col(p.nrm, 127), 'uv': col(p.uv, 20000), 'bone': col(p.j), 'weight': col(p.w), 'index': col(p.tri.reshape(-1).astype(int))}
+        if p.col is not None: assert (p.col[:, 3] == 255).all(); d['color'] = col(p.col[:, :3])
+        d['face'] = {k: col(m, 20000) for k, m in p.morphs.items() if np.abs(m).max() > 1e-4}; out.append(d)
+    dump = lambda o: json.dumps(o, separators=(',', ':'), ensure_ascii=False)
+    head = dump({'credit': 'CC0, from MakeHuman data', 'bones': GAME, 'joints': joints, **extra})[:-1]
+    open(path, 'w', encoding='utf-8').write(head + ',"parts":[\n' + ',\n'.join('{' + ',\n'.join(dump(k) + ':' + dump(v) for k, v in d.items()) + '}' for d in out) + '\n]}\n')
 
 # ---- textures ----
 def tex(src, dst, size, tint=None, q=84, gain=1.0):
@@ -234,7 +226,7 @@ def build(name, c):
         J['thumb' + s] = (joint(open_, f'finger1-1.{s}____head') * S).round(5).tolist()
     for g, b in (('pelvis', 'spine05'), ('spine1', 'spine04'), ('spine2', 'spine03'), ('chest', 'spine02'), ('neck', 'neck01'), ('head', 'head'), ('jaw', 'jaw')): J[g] = (joint(v, b + '____head') * S).round(5).tolist()
     top = v[:13380, 1].max() * S; J['top'] = [0, round(top, 4), 0]
-    glb(os.path.join(OUT, name + '.glb'), parts, J, {'height': round(top, 4)}); print(name, 'height %.2f' % top, 'tris', sum(len(p.tri) for p in parts), [p.name for p in parts], round(sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.startswith(name + '_') or f == name + '.glb') / 1e6, 2), 'MB')
+    model(os.path.join(OUT, name + '.json'), parts, J, {'height': round(top, 4)}); print(name, 'height %.2f' % top, 'tris', sum(len(p.tri) for p in parts), [p.name for p in parts], round(sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.startswith(name + '_') or f == name + '.json') / 1e6, 2), 'MB')
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); cast = json.load(open(os.environ.get('CAST') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cast.json')))

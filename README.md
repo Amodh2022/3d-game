@@ -38,7 +38,8 @@ Phones get a stick and buttons. Add `?q=0` to `?q=3` to the address to fix the g
 | `circuit/sim.js` | 60 Hz fight simulation: hits, guard, juggles, walls, throws. No rendering |
 | `circuit/ai.js`, `input.js` | Computer opponents; keyboard, touch and gamepads |
 | `circuit/poses.js`, `anim.js`, `pose.js`, `rig.js` | Poses, how they blend, and the skeleton solver |
-| `circuit/body.js`, `stages.js`, `fx.js`, `post.js` | Fighter materials, arenas, impacts, bloom and focus |
+| `circuit/model.js`, `body.js` | Loads the fighters (plain JSON plus WebP textures); their materials |
+| `circuit/stages.js`, `fx.js`, `post.js` | Arenas, impacts, bloom and focus |
 | `circuit/audio.js` | Synthesised music and effects |
 | `circuit/main.js` | Screens, rounds, camera, HUD |
 | `circuit/tools/` | `bake.py` builds the fighters in `cast/` from `cast.json`, `portraits.mjs` renders their pictures |
